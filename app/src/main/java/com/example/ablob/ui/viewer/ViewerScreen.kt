@@ -58,6 +58,7 @@ fun ViewerScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val coroutineScope = rememberCoroutineScope()
 
     var fileState by remember { mutableStateOf<FileState>(FileState.Loading) }
@@ -92,7 +93,7 @@ fun ViewerScreen(
                 fileState = FileState.Success(tempFile, type)
             } catch (e: Exception) {
                 e.printStackTrace()
-                fileState = FileState.Error(e.localizedMessage ?: context.getString(R.string.viewer_download_error))
+                fileState = FileState.Error(e.localizedMessage ?: resources.getString(R.string.viewer_download_error))
             }
         }
     }
@@ -256,6 +257,7 @@ private fun formatFileSize(size: Long): String {
 @Composable
 fun PdfDocumentViewer(file: File) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
     var fileDescriptor by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
     var rendererError by remember { mutableStateOf<String?>(null) }
@@ -266,7 +268,7 @@ fun PdfDocumentViewer(file: File) {
             pdfRenderer = PdfRenderer(fileDescriptor!!)
         } catch (e: Exception) {
             e.printStackTrace()
-            rendererError = context.getString(R.string.viewer_pdf_error)
+            rendererError = resources.getString(R.string.viewer_pdf_error)
         }
         
         onDispose {
@@ -469,6 +471,7 @@ fun PdfPage(pdfRenderer: PdfRenderer, pageIndex: Int, modifier: Modifier = Modif
 @Composable
 fun TextDocumentViewer(file: File, type: ViewerFileType, fontSizeMultiplier: Float) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var textContent by remember { mutableStateOf<AnnotatedString?>(null) }
     var readError by remember { mutableStateOf<String?>(null) }
     val colorScheme = MaterialTheme.colorScheme
@@ -506,7 +509,7 @@ fun TextDocumentViewer(file: File, type: ViewerFileType, fontSizeMultiplier: Flo
                     AnnotatedString.Builder().apply {
                         append(annotated)
                         pushStyle(SpanStyle(color = colorScheme.error, fontWeight = FontWeight.Bold))
-                        append(context.getString(R.string.viewer_text_truncated))
+                        append(resources.getString(R.string.viewer_text_truncated))
                         pop()
                     }.toAnnotatedString()
                 } else {
@@ -514,7 +517,7 @@ fun TextDocumentViewer(file: File, type: ViewerFileType, fontSizeMultiplier: Flo
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                readError = context.getString(R.string.viewer_text_error, e.localizedMessage ?: "")
+                readError = resources.getString(R.string.viewer_text_error, e.localizedMessage ?: "")
             }
         }
     }

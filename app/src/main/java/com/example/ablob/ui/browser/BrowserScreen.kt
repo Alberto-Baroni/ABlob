@@ -47,6 +47,7 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.res.stringResource
 import com.example.ablob.R
 import com.example.ablob.data.AzureBlobClient
+import com.example.ablob.data.BlobAlreadyExistsException
 import com.example.ablob.data.BlobItem
 import com.example.ablob.data.SecurityManager
 import androidx.compose.ui.text.AnnotatedString
@@ -75,6 +76,7 @@ fun BrowserScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     
     var loadedItems by remember { mutableStateOf<List<BlobItem>>(emptyList()) }
@@ -135,12 +137,15 @@ fun BrowserScreen(
         if (uris.isNotEmpty()) {
             coroutineScope.launch {
                 val totalCount = uris.size
+                var succeeded = 0
+                var failed = 0
+                var skipped = 0
                 uris.forEachIndexed { index, uri ->
-                    val fileInfo = getFileInfoFromUri(context, uri)
+                    val fileInfo = try { getFileInfoFromUri(context, uri) } catch (_: Exception) { null }
                     if (fileInfo != null) {
-                        isProcessingAction = context.getString(R.string.action_upload_progress, index + 1, totalCount, fileInfo.name, 0)
+                        isProcessingAction = resources.getString(R.string.action_upload_progress, index + 1, totalCount, fileInfo.name, 0)
                         
-                        val uploadSuccess = withContext(Dispatchers.IO) {
+                        val uploadOutcome = withContext(Dispatchers.IO) {
                             var tempFile: File? = null
                             try {
                                 val prefixName = "up_${System.currentTimeMillis()}_"
@@ -157,25 +162,33 @@ fun BrowserScreen(
                                 
                                 azureBlobClient.uploadBlob(targetBlobPath, tempFile, fileInfo.mimeType) { bytesWritten, totalBytes ->
                                     val percent = if (totalBytes > 0) (bytesWritten * 100 / totalBytes).toInt() else 0
-                                    isProcessingAction = context.getString(R.string.action_upload_progress, index + 1, totalCount, fileInfo.name, percent)
+                                    isProcessingAction = resources.getString(R.string.action_upload_progress, index + 1, totalCount, fileInfo.name, percent)
                                 }
-                                true
+                                UploadOutcome.SUCCESS
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: BlobAlreadyExistsException) {
+                                UploadOutcome.SKIPPED
                             } catch (e: Exception) {
                                 e.printStackTrace()
-                                false
+                                UploadOutcome.FAILED
                             } finally {
                                 tempFile?.delete()
                             }
                         }
                         
-                        if (!uploadSuccess) {
-                            Toast.makeText(context, context.getString(R.string.toast_upload_error, fileInfo.name), Toast.LENGTH_SHORT).show()
+                        when (uploadOutcome) {
+                            UploadOutcome.SUCCESS -> succeeded++
+                            UploadOutcome.SKIPPED -> skipped++
+                            UploadOutcome.FAILED -> failed++
                         }
+                    } else {
+                        failed++
                     }
                 }
                 
                 isProcessingAction = null
-                Toast.makeText(context, context.getString(R.string.toast_uploads_completed), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.toast_upload_summary, succeeded, failed, skipped), Toast.LENGTH_LONG).show()
                 fetchInitial()
             }
         }
@@ -188,7 +201,7 @@ fun BrowserScreen(
         val cleanName = trimmed.replace("^/+|/+$".toRegex(), "")
         if (cleanName.isEmpty()) return
         
-        isProcessingAction = context.getString(R.string.action_creating_folder, cleanName)
+        isProcessingAction = resources.getString(R.string.action_creating_folder, cleanName)
         coroutineScope.launch {
             val success = withContext(Dispatchers.IO) {
                 try {
@@ -203,17 +216,17 @@ fun BrowserScreen(
             
             isProcessingAction = null
             if (success) {
-                Toast.makeText(context, context.getString(R.string.toast_folder_created), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.toast_folder_created), Toast.LENGTH_SHORT).show()
                 fetchInitial()
             } else {
-                Toast.makeText(context, context.getString(R.string.toast_folder_create_error), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(R.string.toast_folder_create_error), Toast.LENGTH_LONG).show()
             }
         }
     }
 
     fun deleteItem(item: BlobItem) {
         coroutineScope.launch {
-            isProcessingAction = context.getString(R.string.action_deleting_item, item.name)
+            isProcessingAction = resources.getString(R.string.action_deleting_item, item.name)
             
             if (item is BlobItem.Folder) {
                 val isEmpty = withContext(Dispatchers.IO) {
@@ -228,7 +241,7 @@ fun BrowserScreen(
                 
                 if (!isEmpty) {
                     isProcessingAction = null
-                    Toast.makeText(context, context.getString(R.string.toast_delete_folder_not_empty), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, resources.getString(R.string.toast_delete_folder_not_empty), Toast.LENGTH_LONG).show()
                     return@launch
                 }
             }
@@ -249,10 +262,10 @@ fun BrowserScreen(
                     securityManager.toggleFavorite(item.path)
                     favoritesTick++
                 }
-                Toast.makeText(context, context.getString(R.string.toast_deleted_success), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.toast_deleted_success), Toast.LENGTH_SHORT).show()
                 fetchInitial()
             } else {
-                Toast.makeText(context, context.getString(R.string.toast_delete_error), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(R.string.toast_delete_error), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -262,7 +275,7 @@ fun BrowserScreen(
         if (trimmed.isEmpty() || trimmed == item.name) return
         
         coroutineScope.launch {
-            isProcessingAction = context.getString(R.string.action_renaming_item, item.name, trimmed)
+            isProcessingAction = resources.getString(R.string.action_renaming_item, item.name, trimmed)
             
             val newPath = if (item is BlobItem.Folder) {
                 val parentPrefix = item.path.substringBeforeLast(item.name + "/")
@@ -289,10 +302,10 @@ fun BrowserScreen(
                     securityManager.toggleFavorite(newPath)
                     favoritesTick++
                 }
-                Toast.makeText(context, context.getString(R.string.toast_rename_success), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.toast_rename_success), Toast.LENGTH_SHORT).show()
                 fetchInitial()
             } else {
-                Toast.makeText(context, context.getString(R.string.toast_rename_error), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(R.string.toast_rename_error), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -308,7 +321,7 @@ fun BrowserScreen(
                 nextMarker = result.nextMarker
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(context, context.getString(R.string.toast_load_error, e.localizedMessage ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.toast_load_error, e.localizedMessage ?: ""), Toast.LENGTH_SHORT).show()
             } finally {
                 isLoadingMore = false
             }
@@ -439,6 +452,11 @@ fun BrowserScreen(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = { Text(stringResource(R.string.browser_search_placeholder)) },
+                    supportingText = {
+                        if (searchQuery.isNotBlank() && nextMarker.isNotEmpty()) {
+                            Text(stringResource(R.string.browser_search_loaded_hint))
+                        }
+                    },
                     leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -500,11 +518,11 @@ fun BrowserScreen(
                         Text(stringResource(R.string.browser_btn_retry))
                     }
                 }
-            } else if (selectedTab == 0 && filteredDocuments.isEmpty()) {
+            } else if (selectedTab == 0 && filteredDocuments.isEmpty() && nextMarker.isEmpty()) {
                 EmptyStateView(message = stringResource(R.string.empty_docs))
-            } else if (selectedTab == 1 && filteredImages.isEmpty()) {
+            } else if (selectedTab == 1 && filteredImages.isEmpty() && nextMarker.isEmpty()) {
                 EmptyStateView(message = stringResource(R.string.empty_images))
-            } else if (selectedTab == 2 && favoriteItems.isEmpty()) {
+            } else if (selectedTab == 2 && favoriteItems.isEmpty() && nextMarker.isEmpty()) {
                 EmptyStateView(message = stringResource(R.string.empty_favorites))
             } else {
                 if (selectedTab == 0) {
@@ -565,7 +583,7 @@ fun BrowserScreen(
                                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                     } else {
                                         OutlinedButton(onClick = { fetchNextPage() }) {
-                                            Text("Carica altri 10")
+                                            Text(stringResource(R.string.browser_load_more))
                                         }
                                     }
                                 }
@@ -621,7 +639,7 @@ fun BrowserScreen(
                                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                     } else {
                                         OutlinedButton(onClick = { fetchNextPage() }) {
-                                            Text("Carica altri 10")
+                                            Text(stringResource(R.string.browser_load_more))
                                         }
                                     }
                                 }
@@ -671,6 +689,13 @@ fun BrowserScreen(
                                 },
                                 searchQuery = searchQuery
                             )
+                        }
+                        if (nextMarker.isNotEmpty()) {
+                            item {
+                                OutlinedButton(onClick = { fetchNextPage() }, enabled = !isLoadingMore) {
+                                    Text(stringResource(R.string.browser_load_more))
+                                }
+                            }
                         }
                     }
                 }
@@ -1502,6 +1527,8 @@ private fun openFileExternally(
         }
     }
 }
+
+private enum class UploadOutcome { SUCCESS, SKIPPED, FAILED }
 
 private data class SelectedFileInfo(
     val name: String,

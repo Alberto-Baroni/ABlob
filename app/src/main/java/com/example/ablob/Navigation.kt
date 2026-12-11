@@ -86,8 +86,8 @@ fun MainNavigation(
                     securityManager = securityManager,
                     azureBlobClient = azureBlobClient,
                     onLoginSuccess = {
-                        backStack.add(Browser(""))
-                        backStack.remove(Login)
+                        backStack.clear()
+                        backStack.add(Browser("", java.util.UUID.randomUUID().toString()))
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -101,7 +101,7 @@ fun MainNavigation(
                     securityManager = securityManager,
                     prefix = currentPrefix,
                     onNavigateToFolder = { subFolderPrefix ->
-                        backStack.add(Browser(subFolderPrefix))
+                        backStack.add(Browser(subFolderPrefix, key.connectionSession))
                     },
                     onNavigateUp = {
                         backStack.removeLastOrNull()

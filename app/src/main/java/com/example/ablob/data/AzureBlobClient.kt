@@ -22,7 +22,10 @@ import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class AzureBlobClient(private val entraTokens: EntraAuthentication = UnavailableEntraAuthentication) {
+class AzureBlobClient(
+    private val entraTokens: EntraAuthentication = UnavailableEntraAuthentication,
+    private val httpClient: OkHttpClient = OkHttpClient()
+) {
 
     @Volatile
     private var config: StorageConfig = StorageConfig()
@@ -43,7 +46,7 @@ class AzureBlobClient(private val entraTokens: EntraAuthentication = Unavailable
     fun entraRedirectUri(): String? = entraTokens.redirectUri()
 
     val authenticatedClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        httpClient.newBuilder()
             .addInterceptor { chain ->
                 val request = chain.request()
                 val currentConfig = config
@@ -235,9 +238,11 @@ class AzureBlobClient(private val entraTokens: EntraAuthentication = Unavailable
             .header("Content-Length", file.length().toString())
             .header("Content-Type", contentType)
             .header("x-ms-blob-type", "BlockBlob")
+            .header("If-None-Match", "*")
             .build()
 
         authenticatedClient.newCall(request).execute().use { response ->
+            if (response.code == 412) throw BlobAlreadyExistsException()
             if (!response.isSuccessful) {
                 val errBody = response.body?.string() ?: ""
                 throw IOException("Failed to upload blob: HTTP ${response.code}\n$errBody")
@@ -414,6 +419,8 @@ data class ListBlobsResult(
     val items: List<BlobItem>,
     val nextMarker: String
 )
+
+class BlobAlreadyExistsException : IOException("A blob already exists at the destination")
 
 class ProgressRequestBody(
     private val file: File,

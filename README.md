@@ -32,7 +32,9 @@ To maintain a minimal application size and ensure compatibility with the Android
 - 👁️ **Internal Document Viewer**: View `.pdf` files (rendered natively page-by-page), `.txt` files, and `.json` files (beautifully formatted and syntax-highlighted) internally with full support for text selection.
 - 🔍 **Text Size Controls (A+ / A-)**: Zoom and scale monospace fonts and line heights dynamically from 80% to 200% inside the text/JSON document viewer.
 - 📖 **PDF Page Jumping**: Bottom navigation bar inside the PDF viewer tracks scroll visibility, displaying the current page index and allowing scroll-jumping to any page.
-- 📤 **Progress Percentages (%) & Multi-Upload**: View real-time progress percentages when uploading/downloading. Supports selecting and uploading multiple files sequentially.
+- 📤 **Progress Percentages (%) & Multi-Upload**: View real-time progress percentages when uploading/downloading. Supports selecting and uploading multiple files sequentially. Existing destination files are skipped without overwriting; the summary counts successful, failed and skipped uploads.
+- **Paged search**: Search filters loaded files. Load more remains available in all tabs, including when the current page has no matches.
+- **Connection-specific favorites**: Favorites are stored per storage account and container. Legacy favorites must be selected again because their original container was not recorded. Saving a connection resets folder navigation to its root.
 - 🌐 **External App Redirection**: Delegate unsupported file extensions (e.g. `.docx`, `.zip`) to external apps using secure `FileProvider` intents.
 - 🖼️ **Image Gallery**: View photos as a grid gallery loaded asynchronously using Coil. Click on any thumbnail to open a fullscreen lightbox with smooth **pinch-to-zoom** and panning capabilities.
 - 🎨 **Theme Toggle & AI Branding**: Manually switch between System, Light, and Dark themes. Integrates a modern 3D liquid gradient logo designed by AI.

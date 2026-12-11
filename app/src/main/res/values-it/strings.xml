@@ -166,4 +166,6 @@
     <string name="legal_dialog_section3_title">3. Limitazione di Responsabilità (Diritto UE)</string>
     <string name="legal_dialog_section3_text">Fatti salvi i casi di dolo, colpa grave, o danni alla persona (in conformità con le norme inderogabili dell\'Unione Europea a tutela dei consumatori), lo sviluppatore fornisce l\'applicazione \"così com\'è\" senza alcuna garanzia, espressa o implicita. In nessun caso lo sviluppatore sarà responsabile per la perdita di dati, interruzioni di servizio o altri danni indiretti derivanti dall\'uso o dall\'impossibilità di usare questo software.</string>
     <string name="dialog_btn_close">Chiudi</string>
+    <string name="toast_upload_summary">Riusciti: %1$d · Errori: %2$d · Saltati (già esistenti): %3$d</string>
+    <string name="browser_search_loaded_hint">La ricerca riguarda i file caricati. Carica altri per cercare nella pagina successiva.</string>
 </resources>

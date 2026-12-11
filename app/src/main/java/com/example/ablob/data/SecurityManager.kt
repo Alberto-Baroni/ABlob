@@ -192,8 +192,13 @@ class SecurityManager(private val context: Context) {
         plainPrefs.edit().putString("app_language", language.name).apply()
     }
 
+    private fun favoritesKey(): String {
+        val config = loadConfig()
+        return "favorite_blobs:${config.accountName.lowercase(java.util.Locale.ROOT)}:${config.containerName.lowercase(java.util.Locale.ROOT)}"
+    }
+
     fun getFavorites(): Set<String> {
-        return sharedPrefs.getStringSet("favorite_blobs", emptySet()) ?: emptySet()
+        return sharedPrefs.getStringSet(favoritesKey(), emptySet())?.toSet() ?: emptySet()
     }
 
     fun toggleFavorite(path: String) {
@@ -203,7 +208,7 @@ class SecurityManager(private val context: Context) {
         } else {
             current.add(path)
         }
-        sharedPrefs.edit().putStringSet("favorite_blobs", current).apply()
+        sharedPrefs.edit().putStringSet(favoritesKey(), current).apply()
     }
 
     fun isFavorite(path: String): Boolean {

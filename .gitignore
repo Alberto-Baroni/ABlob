@@ -68,3 +68,4 @@ refresh-token*.json
 /.kotlin/
 *.hprof
 hs_err_pid*.log
+/store-assets

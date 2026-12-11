@@ -166,4 +166,6 @@
     <string name="legal_dialog_section3_title">3. Limitation of Liability (EU Law)</string>
     <string name="legal_dialog_section3_text">Except in cases of willful misconduct, gross negligence, or death or personal injury (as required under mandatory European Union consumer protection laws), the developer provides this application \"as is\" without any warranty, express or implied. Under no circumstances shall the developer be liable for data loss, service interruption, or other indirect damages arising from the use or inability to use this software.</string>
     <string name="dialog_btn_close">Close</string>
+    <string name="toast_upload_summary">Uploaded: %1$d · Failed: %2$d · Skipped (already exist): %3$d</string>
+    <string name="browser_search_loaded_hint">Search covers loaded files. Load more to check the next page.</string>
 </resources>

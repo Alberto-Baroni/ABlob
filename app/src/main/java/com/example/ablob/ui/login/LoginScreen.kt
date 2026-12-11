@@ -42,6 +42,7 @@ fun LoginScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     var accountName by remember { mutableStateOf("") }
     var containerName by remember { mutableStateOf("") }
@@ -343,7 +344,7 @@ fun LoginScreen(
                     )
                     
                     if (!config.isValid()) {
-                        errorMessage = context.getString(R.string.login_error_fields_required)
+                        errorMessage = resources.getString(R.string.login_error_fields_required)
                         return@Button
                     }
                     
@@ -368,8 +369,8 @@ fun LoginScreen(
                         } catch (e: Exception) {
                             azureBlobClient.updateConfig(previousConfig)
                             if (e is kotlinx.coroutines.CancellationException) throw e
-                            val details = e.localizedMessage ?: context.getString(R.string.login_error_unknown)
-                            errorMessage = context.getString(R.string.login_error_connection_failed, details)
+                            val details = e.localizedMessage ?: resources.getString(R.string.login_error_unknown)
+                            errorMessage = resources.getString(R.string.login_error_connection_failed, details)
                             isLoading = false
                         }
                     }
